@@ -40,6 +40,7 @@ def mini_transcript() -> MiniTranscript:
 
 @pytest.mark.parametrize(
     "variants, expected",
+    # fmt: off
     [
         (  # No variants
             [],
@@ -84,7 +85,67 @@ def mini_transcript() -> MiniTranscript:
             [Variant(25, 25, inserted="ATCG"), Variant(48, 50)],
             [(10, 20), (29, 39), (51, 52)],
         ),
+        # Deletion which contains the start of the second feature
+        (
+            [Variant(25,26)],
+            [(10, 20), (25,34), (46, 49)]
+        ),
+        # Larger deletion which contains the start of the second feature
+        (
+            [Variant(22,26)],
+            [(10, 20), (22,31), (43, 46)]
+        ),
+        # Deletion which contains end of the second feature
+        (
+            [Variant(35, 36)],
+            [(10, 20), (25,35), (46, 49)]
+        ),
+        # Deletion which full contains the second feature
+        (
+            [Variant(25, 36)],
+            [(10, 20), (25,25), (36, 39)]
+        ),
+        # Delins of size zero which contains the start of the second feature
+        (
+            [Variant(25, 26, inserted="A")],
+            [(10, 20), (25,35), (47, 50)]
+        ),
+        # Delins of size +5 which contains the start of the second feature
+        (
+            [Variant(20, 26, inserted="A"*11)],
+            [(10, 20), (20,40), (52, 55)]
+        ),
+        # Delins of size -5 which contains the start of the second feature
+        (
+            [Variant(20, 26, inserted="A")],
+            [(10, 20), (20,30), (42, 45)]
+        ),
+        # Delins of size +5 which contains the end of the second feature
+        (
+            [Variant(20, 26, inserted="A")],
+            [(10, 20), (20,30), (42, 45)]
+        ),
+        # Delins of size -5 which contains the end of the second feature
+        (
+            [Variant(31, 37, inserted="A")],
+            [(10, 20), (25,31), (42, 45)]
+        ),
+        (
+            [Variant(32, 48, inserted="A"*21)],
+            [(10, 20), (25,32), (32, 55)]
+        ),
+        # Delins of size +5 which fully contains the second feature
+        (
+            [Variant(22, 42, inserted="A"*25)],
+            [(10, 20), (22,22), (52, 55)]
+        ),
+        # Delins of size -5 which fully contains the second feature
+        (
+            [Variant(25, 37, inserted="A"*7)],
+            [(10, 20), (25,25), (42, 45)]
+        ),
     ],
+    # fmt: on
 )
 def test_mutate_features(variants: list[Variant], expected: list[Range]) -> None:
     """Test mutating features (such as exons, CDS)"""

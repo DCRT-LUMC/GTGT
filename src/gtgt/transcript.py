@@ -234,9 +234,12 @@ class MiniTranscript:
         features: Sequence[Range], variants: Sequence[Variant]
     ) -> list[Range]:
         """
-        Mutate features based on the variants
+        Mutate features based on the variants (the variants do not have to be
+        sorted).
 
-        The variants do not have to be sorted
+        Note that this only works when the changed sequence is guaranteed to be
+        part of the final transcript, i.e. the MiniTranscript and variants are
+        RNA based.
         """
         # Flatten the features, since we can act on them individually
         boundaries = list(itertools.chain.from_iterable(features))
@@ -253,6 +256,12 @@ class MiniTranscript:
                 # for this position by the size of the variant
                 if position >= variant.end:
                     offsets[index] += variant.size
+                # If the variant contains the position
+                elif position >= variant.start and position < variant.end:
+                    # Determine the change in the position from this variant
+                    change = variant.end + variant.size - position -1
+                    change = variant.start - position
+                    offsets[index] += change
 
         # Apply the offsets
         boundaries = [
@@ -302,6 +311,9 @@ class MiniTranscript:
             segments.append(sequence[position:])
 
         return "".join(segments)
+
+    def __str__(self) -> str:
+        return f"MiniTranscript(inverted={self.inverted}, sequence='...', exons={self.exons}, cds={self.cds}, variants={self.variants})"
 
 
 class Transcript:
