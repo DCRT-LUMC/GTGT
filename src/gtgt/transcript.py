@@ -174,8 +174,6 @@ class MiniTranscript:
 
         # Next, we get the mutated protein sequence
         observed = self.get_protein_sequence()
-        print()
-        print(f"{observed=}")
 
         return self._protein_hgvs(reference, observed)
 
@@ -324,9 +322,8 @@ class MiniTranscript:
             start_codon = (cds_start, cds_start + 4)
 
         for v in self.variants:
-            print(f"{start_codon=}, {v=}")
             if overlap(start_codon, (v.start, v.end)):
-                raise ValueError
+                raise ValueError(f"Variant {v} overlaps the start codon {start_codon}")
 
     def __str__(self) -> str:
         return f"MiniTranscript(inverted={self.inverted}, sequence='...', exons={self.exons}, cds={self.cds}, variants={self.variants})"
