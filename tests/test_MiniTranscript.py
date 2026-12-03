@@ -236,3 +236,50 @@ def test_mutate_sequence_variants_not_sorted() -> None:
 def test_protein_hgvs(observed: str, hgvs: str) -> None:
     reference = "ATGGCCA"
     assert MiniTranscript._protein_hgvs(reference, observed) == hgvs
+
+
+@pytest.mark.parametrize(
+    "inverted, variant, should_raise",
+    [
+        # Forward, after the start
+        (False, Variant(240, 245), False),
+        # Forward, just after the start codon
+        (False, Variant(166, 166), False),
+        # Forward, just before the start codon
+        (False, Variant(163, 163), False),
+        # Forward, fully containing the start codon
+        (False, Variant(160, 170), True),
+        # Forward, partially overlapping the start codon (first base)
+        (False, Variant(160, 164), True),
+        # Forward, partially overlapping the start codon (last base)
+        (False, Variant(166, 170), True),
+        # Reverse, after the start codon
+        (True, Variant(240, 250), False),
+        # Reverse, just after the start codon
+        (True, Variant(235, 236), False),
+        # Reverse, just before the start codon
+        (True, Variant(225, 231), False),
+        # Reverse, full containing the start codon
+        (True, Variant(225, 241), True),
+        # Reverse, partially overlapping the start codon (first base)
+        (True, Variant(231, 232), True),
+        # Reverse, partially overlapping the start codon (last base)
+        (True, Variant(233, 234), True),
+    ],
+)
+def test_mutation_of_start_codon_forward(
+    inverted: bool, variant: Variant, should_raise: bool
+) -> None:
+    """Raise an error when the start codon is mutated"""
+    exons = [(110, 125), (160, 172), (208, 241), (300, 348)]
+    cds = [(163, 235)]
+    t = MiniTranscript(
+        inverted=inverted, sequence="A" * 400, exons=exons, cds=cds, variants=[variant]
+    )
+
+    print()
+    if should_raise:
+        with pytest.raises(ValueError):
+            t.get_coding_sequence()
+    else:
+        t.get_coding_sequence()

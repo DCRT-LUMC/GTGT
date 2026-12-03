@@ -9,7 +9,7 @@ from Bio.Seq import Seq
 from mutalyzer.description import Description
 from mutalyzer_crossmapper import Coding
 
-from gtgt.range import intersect
+from gtgt.range import intersect, overlap
 
 from .bed import Bed
 from .exonviz import draw
@@ -145,6 +145,9 @@ class MiniTranscript:
     def get_coding_sequence(self) -> str:
         """Return the mutated coding sequence, in forward orientation"""
 
+        # Make sure the start codon is not mutated
+        self._check_start_codon_mutation()
+
         sequence = self._mutate_sequence(self.sequence, self.variants)
         exons = self._mutate_features(self.exons, self.variants)
         cds = self._mutate_features(self.cds, self.variants)[0]
@@ -259,7 +262,7 @@ class MiniTranscript:
                 # If the variant contains the position
                 elif position >= variant.start and position < variant.end:
                     # Determine the change in the position from this variant
-                    change = variant.end + variant.size - position -1
+                    change = variant.end + variant.size - position - 1
                     change = variant.start - position
                     offsets[index] += change
 
@@ -311,6 +314,19 @@ class MiniTranscript:
             segments.append(sequence[position:])
 
         return "".join(segments)
+
+    def _check_start_codon_mutation(self) -> None:
+        """Raise an error when the start codon is mutated"""
+        cds_start, cds_end = self.cds[0]
+        if self.inverted:
+            start_codon = (cds_end - 4, cds_end)
+        else:
+            start_codon = (cds_start, cds_start + 4)
+
+        for v in self.variants:
+            print(f"{start_codon=}, {v=}")
+            if overlap(start_codon, (v.start, v.end)):
+                raise ValueError
 
     def __str__(self) -> str:
         return f"MiniTranscript(inverted={self.inverted}, sequence='...', exons={self.exons}, cds={self.cds}, variants={self.variants})"
