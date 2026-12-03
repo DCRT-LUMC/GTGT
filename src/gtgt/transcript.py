@@ -201,6 +201,11 @@ class MiniTranscript:
 
         predicted = str(Seq(coding_sequence).translate())  # type: ignore
         first_stop = predicted.find("*")
+
+        # No stop found
+        # if first_stop == -1:
+        #     return predicted
+
         return predicted[: first_stop + 1]
 
     @staticmethod
@@ -220,13 +225,21 @@ class MiniTranscript:
         else:
             return "".join(segments)
 
-    @staticmethod
-    def _get_coding_regions(exons: list[Range], cds: Range) -> list[Range]:
+    def _get_coding_regions(self, exons: list[Range], cds: Range) -> list[Range]:
         """Return the ranges that make up the coding sequence"""
 
+        # The coding sequence depends on the location of the first STOP codon,
+        # i.e. on the mutations. So here we use the start of the CDS to the end
+        # of the last exon
+        if not self.inverted:
+            # start of the CDS, end of the last exon
+            potential_cds = (cds[0], exons[-1][-1])
+        else:
+            # start of the first exon, start of the CDS
+            potential_cds = (exons[0][0], cds[1])
         coding: list[Range] = list()
         for exon in exons:
-            coding += intersect(exon, cds)
+            coding += intersect(exon, potential_cds)
 
         return coding
 

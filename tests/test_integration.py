@@ -193,3 +193,32 @@ class TestDifferentTranscripts:
         cmp_r = compare_to_wildtype(hgvs_r)
 
         assert cmp_r == cmp_c
+
+
+@pytest.mark.parametrize(
+    "hgvs",
+    [
+        # WT1, frameshift
+        ("ENST00000452863.10:r.10del"),
+        # WT1, loss of the STOP codon
+        ("ENST00000452863.10:r.1569del"),
+        ("ENST00000452863.10:r.1568_1569insu"),
+        # SDHD
+        ("ENST00000375549.8:r.10del"),
+        # SDHD, loss of STOP codon
+        ("ENST00000375549.8:r.480del"),
+        ("ENST00000375549.8:r.479_480insu"),
+    ],
+)
+def test_protein_extension(hgvs: str) -> None:
+    """
+    Test if we predict the correct protein sequence when a variant extends
+    the CDS
+    """
+    d = init_description(hgvs)
+    mutalyzer_protein = d.protein["predicted"]
+
+    t = MiniTranscript.from_hgvs(hgvs)
+    mini_protein = t.get_protein_sequence()
+
+    assert mutalyzer_protein == mini_protein
