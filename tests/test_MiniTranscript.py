@@ -252,7 +252,7 @@ def test_protein_hgvs(observed: str, hgvs: str) -> None:
         # Forward, partially overlapping the start codon (first base)
         (False, Variant(160, 164), True),
         # Forward, partially overlapping the start codon (last base)
-        (False, Variant(166, 170), True),
+        (False, Variant(165, 170), True),
         # Reverse, after the start codon
         (True, Variant(240, 250), False),
         # Reverse, just after the start codon
@@ -262,7 +262,7 @@ def test_protein_hgvs(observed: str, hgvs: str) -> None:
         # Reverse, full containing the start codon
         (True, Variant(225, 241), True),
         # Reverse, partially overlapping the start codon (first base)
-        (True, Variant(231, 232), True),
+        (True, Variant(232, 233), True),
         # Reverse, partially overlapping the start codon (last base)
         (True, Variant(233, 234), True),
     ],

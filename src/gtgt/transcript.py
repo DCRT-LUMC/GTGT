@@ -317,9 +317,9 @@ class MiniTranscript:
         """Raise an error when the start codon is mutated"""
         cds_start, cds_end = self.cds[0]
         if self.inverted:
-            start_codon = (cds_end - 4, cds_end)
+            start_codon = (cds_end - 3, cds_end)
         else:
-            start_codon = (cds_start, cds_start + 4)
+            start_codon = (cds_start, cds_start + 3)
 
         for v in self.variants:
             if overlap(start_codon, (v.start, v.end)):
@@ -327,6 +327,9 @@ class MiniTranscript:
 
     def __str__(self) -> str:
         return f"MiniTranscript(inverted={self.inverted}, sequence='...', exons={self.exons}, cds={self.cds}, variants={self.variants})"
+
+    def __repr__(self) -> str:
+        return str(self)
 
 
 class Transcript:
