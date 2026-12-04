@@ -566,7 +566,9 @@ class Features:
             start = dna.mapper.coding_to_coordinate(
                 rna.mapper.coordinate_to_coding(variant.start)
             )
-            end = dna.mapper.coding_to_coordinate(rna.mapper.coordinate_to_coding(variant.end))
+            end = dna.mapper.coding_to_coordinate(
+                rna.mapper.coordinate_to_coding(variant.end)
+            )
             changed_rna.append((start, end))
 
         # Update RNA features
