@@ -107,6 +107,7 @@ class MiniTranscript:
         exons: list[Range],
         cds: list[Range],
         variants: list[Variant] | None = None,
+        mapper: Coding | None = None,
         identifier: str = "",
     ) -> None:
         self.inverted = inverted
@@ -114,6 +115,11 @@ class MiniTranscript:
         self.exons = exons
         self.cds = cds
         self.variants = tuple(variants) if variants else tuple()
+
+        if mapper:
+            self.mapper = mapper
+        else:
+            self.mapper = Coding(self.exons, self.cds[0], inverted=self.inverted)
 
     @classmethod
     def from_hgvs(cls, hgvs: str) -> Self:
@@ -183,9 +189,7 @@ class MiniTranscript:
         if not self.variants:
             return "="
 
-        mapper = Coding(self.exons, self.cds[0], inverted=self.inverted)
-
-        descriptions = [variant.to_hgvs(mapper) for variant in self.variants]
+        descriptions = [variant.to_hgvs(self.mapper) for variant in self.variants]
 
         if len(descriptions) == 1:
             return descriptions[0]
