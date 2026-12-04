@@ -414,7 +414,12 @@ class Features:
 
     @classmethod
     def from_hgvs(cls, hgvs: str) -> "Features":
-        """Create a Transcript object from a mutalyzer Description"""
+        """
+        Create a Transcript object from an HGVS description
+
+        This is assumed to be a DNA description since the coordinates are different for RNA
+        """
+
         d = init_description(hgvs)
 
         # Get exons and add the offset
@@ -537,10 +542,10 @@ class Features:
         reference = rna.get_reference_protein_sequence()
         observed = rna.get_protein_sequence()
 
-        # Changes on the genomic coordinates
-        changed_genomic = list()
+        # Protein changes, using the DNA coordinates
+        changed_protein = list()
 
-        # Translate the changed protein positions to the genomic internal coordinates
+        # Translate the changed protein positions to the DNA internal coordinates
         for start, end in changed_protein_positions(reference, observed):
             start = dna.mapper.protein_to_coordinate((start + 1, 1, 0, 0, 0))
             end = dna.mapper.protein_to_coordinate((end, 3, 0, 0, 0)) + 1
@@ -548,15 +553,14 @@ class Features:
             if end < start:
                 start, end = end - 1, start + 1
 
-            changed_genomic.append((start, end))
+            changed_protein.append((start, end))
 
         # Update protein features
-        protein_changes = Bed.from_blocks(chrom, changed_genomic)
+        protein_changes = Bed.from_blocks(chrom, changed_protein)
         for record in self.protein:
             record.subtract(protein_changes)
 
-        # Translate the RNA changes to the genomic coordinates
-        # mapper = Coding(rna.exons, rna.cds[0], rna.inverted)
+        # Translate the RNA changes to the DNA coordinates
         changed_rna = list()
         for variant in rna.variants:
             start = dna.mapper.coding_to_coordinate(
