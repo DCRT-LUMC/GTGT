@@ -537,17 +537,13 @@ class Features:
         reference = rna.get_reference_protein_sequence()
         observed = rna.get_protein_sequence()
 
-        # Get the changed protein positions on the DNA, which is where the features live
-        # Get a genomic crossmapper
-        genomic = Coding(dna.exons, dna.cds[0], inverted=dna.inverted)
-
         # Changes on the genomic coordinates
         changed_genomic = list()
 
         # Translate the changed protein positions to the genomic internal coordinates
         for start, end in changed_protein_positions(reference, observed):
-            start = genomic.protein_to_coordinate((start + 1, 1, 0, 0, 0))
-            end = genomic.protein_to_coordinate((end, 3, 0, 0, 0)) + 1
+            start = dna.mapper.protein_to_coordinate((start + 1, 1, 0, 0, 0))
+            end = dna.mapper.protein_to_coordinate((end, 3, 0, 0, 0)) + 1
 
             if end < start:
                 start, end = end - 1, start + 1
@@ -560,13 +556,13 @@ class Features:
             record.subtract(protein_changes)
 
         # Translate the RNA changes to the genomic coordinates
-        mapper = Coding(rna.exons, rna.cds[0], rna.inverted)
+        # mapper = Coding(rna.exons, rna.cds[0], rna.inverted)
         changed_rna = list()
         for variant in rna.variants:
-            start = genomic.coding_to_coordinate(
-                mapper.coordinate_to_coding(variant.start)
+            start = dna.mapper.coding_to_coordinate(
+                rna.mapper.coordinate_to_coding(variant.start)
             )
-            end = genomic.coding_to_coordinate(mapper.coordinate_to_coding(variant.end))
+            end = dna.mapper.coding_to_coordinate(rna.mapper.coordinate_to_coding(variant.end))
             changed_rna.append((start, end))
 
         # Update RNA features
