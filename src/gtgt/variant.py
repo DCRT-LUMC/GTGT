@@ -131,7 +131,7 @@ class Variant:
         ins = f", inserted='{self.inserted}'" if self.inserted else ""
         _del = f", deleted='{self.deleted}'" if self.deleted else ""
 
-        return f"{self.__class__.__name__}({start=}, {end=}{ins}{_del})"
+        return f"{self.__class__.__name__}({start=:_}, {end=:_}{ins}{_del})"
 
     def __hash__(self) -> int:
         return hash(self.__repr__())
