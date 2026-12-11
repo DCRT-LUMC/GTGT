@@ -390,7 +390,7 @@ def get_offset(d: Description) -> int:
     # Transcript on r. have their introns removed, which means that offset is
     # only valid for the first exon (on the genome, so the last exon for
     # transcripts on the reverse strand)
-    if d.corrected_model["coordinate_system"] == "r":
+    if d.corrected_model["coordinate_system"] in "nr":
         raise ValueError(
             f"Offset is not valid for r. descriptions ({d.input_description})"
         )
