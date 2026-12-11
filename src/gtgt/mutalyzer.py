@@ -379,7 +379,22 @@ def init_description(hgvs: str) -> Description:
 
 
 def get_offset(d: Description) -> int:
+    """
+    Get the genomic offset for the internal coordinates of the Description
+
+    This is only relevant for ENST transcripts, where the internal coordinate
+    system starts from the start of the gene, not the start of the chromosome
+    where the transcript is located
+    """
     ref_id = get_reference_id(d.corrected_model)
+    # Transcript on r. have their introns removed, which means that offset is
+    # only valid for the first exon (on the genome, so the last exon for
+    # transcripts on the reverse strand)
+    if d.corrected_model["coordinate_system"] == "r":
+        raise ValueError(
+            f"Offset is not valid for r. descriptions ({d.input_description})"
+        )
+
     offset: int = (
         d.references.get(ref_id, {})
         .get("annotations", {})
