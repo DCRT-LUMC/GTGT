@@ -15,6 +15,12 @@ from gtgt.transcript import (
 )
 from gtgt.variant import Variant
 
+Ranges = list[tuple[int, int]]
+
+
+def subtract_offset(features: Ranges, offset: int) -> Ranges:
+    return [(start - offset, end - offset) for start, end in features]
+
 
 def test_Result_init() -> None:
     t = TherapyReport(
@@ -176,8 +182,6 @@ MUTATE = [
     ),
 ]
 
-Ranges = list[tuple[int, int]]
-
 
 @pytest.mark.parametrize("variant, exon_blocks, coding_exon_blocks", MUTATE)
 def test_mutate_forward(
@@ -186,6 +190,7 @@ def test_mutate_forward(
     # Features of SDHD
     transcript = "ENST00000375549.8"
     chrom = "chr11"
+    dna_offset = 112_086_872
 
     # Exons and coding exons of SDHD
     exons = Bed.from_blocks(
@@ -204,11 +209,20 @@ def test_mutate_forward(
     dna = f"{transcript}:c.{variant}"
     rna = f"{transcript}:r.{variant}"
 
-    SDHD = Features(rna=[exons], protein=[coding_exons])
+    dna_transcript = MiniTranscript.from_hgvs(dna)
+    rna_transcript = MiniTranscript.from_hgvs(rna)
+
+    SDHD = Features.from_transcript(dna_transcript)
     SDHD.mutate(dna=MiniTranscript.from_hgvs(dna), rna=MiniTranscript.from_hgvs(rna))
 
-    assert SDHD.exons and SDHD.exons.blocks() == exon_blocks
-    assert SDHD.coding_exons and SDHD.coding_exons.blocks() == coding_exon_blocks
+    assert (
+        SDHD.exons and subtract_offset(SDHD.exons.blocks(), dna_offset) == exon_blocks
+    )
+    assert (
+        SDHD.coding_exons
+        and subtract_offset(SDHD.coding_exons.blocks(), dna_offset)
+        == coding_exon_blocks
+    )
 
 
 def test_Comparison_from_dict() -> None:

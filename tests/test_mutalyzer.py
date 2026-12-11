@@ -245,11 +245,6 @@ def test_analyze_NC_NM_forward() -> None:
 
     results = analyze(transcript, extended=True)
 
-    print()
-    print("Wildtype:")
-    print(results[0])
-    print("Input:")
-    print(input)
     # Look at the results for skipping exon 2
     skip2 = results[2]
     assert skip2.therapy.name == "Skip exon 2"

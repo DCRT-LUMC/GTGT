@@ -147,6 +147,8 @@ def test_TherapyReport_from_Therapy() -> None:
     rna = "ENST00000452863.10:r.662_784del"
     protein = "ENST00000452863.10:p.222_262del"
 
+    dna_offset = 32_387_774
+
     allele = Allele(rna=rna, dna=dna, identifier="ENST00000452863.10")
     therapy = Therapy(
         name="Test therapy",
@@ -166,7 +168,9 @@ def test_TherapyReport_from_Therapy() -> None:
 
     # Test that the correct DNA and RNA variants are stored in the TherapyReport
     assert report.dna_variants == [
-        Variant(start=40722, end=40845, inserted="", deleted="")
+        Variant(
+            start=40722 + dna_offset, end=40845 + dna_offset, inserted="", deleted=""
+        )
     ]
     assert report.rna_variants == [
         Variant(start=2068, end=2191, inserted="", deleted="")

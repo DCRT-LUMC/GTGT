@@ -8,6 +8,10 @@ from gtgt.variant import Variant
 Ranges = list[tuple[int, int]]
 
 
+def subtract_offset(features: Ranges, offset: int) -> Ranges:
+    return [(start - offset, end - offset) for start, end in features]
+
+
 def test_mutate_allele() -> None:
     """Test mutating an allele"""
 
@@ -19,6 +23,11 @@ def test_mutate_allele() -> None:
     # SNP which introduces a STOP codon
     rna = "ENST00000452863.10:c.100G>T"
     dna = "ENST00000452863.10:c.100G>T"
+    # DNA offset between the internal coordinate system (start of the gene on
+    # the chromosome) and the chromosomal locations. Features use the
+    # chromosomal coordinates, so we need to dna_offset to account for the
+    # change in positions
+    dna_offset = 32_387_774
 
     a = Allele(rna=rna, dna=dna, _ignore_coordinate=True)
     a.mutate()
@@ -48,8 +57,9 @@ def test_mutate_allele() -> None:
     exons = a.features.exons.blocks()
     coding_exons = a.features.coding_exons.blocks()
 
-    assert exons == expected_exons
-    assert coding_exons == expected_coding
+    # Remove the DNA offset from the positions
+    assert subtract_offset(exons, dna_offset) == expected_exons
+    assert subtract_offset(coding_exons, dna_offset) == expected_coding
 
 
 def test_init_allele_features_rna() -> None:
@@ -178,6 +188,7 @@ def test_mutate_reverse(
     # Features of SDHD
     transcript = "ENST00000452863.10"
     chrom = "chr11"
+    dna_offset = 32_387_774
 
     # Exons and coding exons of WT1
     exons = Bed.from_blocks(
@@ -226,10 +237,14 @@ def test_mutate_reverse(
     WT1 = Allele(dna=dna, rna=rna, _ignore_coordinate=True)
     WT1.features.mutate(dna=WT1.dna, rna=WT1.rna)
 
-    assert WT1.features.exons and WT1.features.exons.blocks() == exon_blocks
+    assert (
+        WT1.features.exons
+        and subtract_offset(WT1.features.exons.blocks(), dna_offset) == exon_blocks
+    )
     assert (
         WT1.features.coding_exons
-        and WT1.features.coding_exons.blocks() == coding_exon_blocks
+        and subtract_offset(WT1.features.coding_exons.blocks(), dna_offset)
+        == coding_exon_blocks
     )
 
 

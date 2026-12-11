@@ -18,6 +18,7 @@ from .mutalyzer import (
     genomic_crossmapper,
     genomic_to_transcript,
     get_chrom_name,
+    get_offset,
     get_strand,
     init_description,
     sequence_from_description,
@@ -109,12 +110,25 @@ class MiniTranscript:
         variants: list[Variant] | None = None,
         mapper: Coding | None = None,
         identifier: str = "",
+        offset: int = 0,  # Only applicable for ENST:c. transcripts
     ) -> None:
         self.inverted = inverted
         self.sequence = sequence
         self.exons = exons
         self.cds = cds
         self.variants = tuple(variants) if variants else tuple()
+        self.identifier = identifier
+
+        # If there is an offset, we have to update the sequence, features and
+        # variants with the offset
+        if offset:
+            self.sequence = "N" * offset + sequence
+            self.exons = [(start + offset, end + offset) for start, end in exons]
+            self.cds = [(start + offset, end + offset) for start, end in cds]
+
+            for variant in self.variants:
+                variant.start += offset
+                variant.end += offset
 
         if mapper:
             self.mapper = mapper
@@ -131,11 +145,17 @@ class MiniTranscript:
         exons = d.get_selector_model()["exon"]
         cds = d.get_selector_model()["cds"]
 
+        # Offset is not valid for r. descriptions, we ignore that here
+        try:
+            offset = get_offset(d)
+        except ValueError:
+            offset = 0
+
         variants = [
             Variant.from_model(delins, sequence=sequence)
             for delins in d.delins_model["variants"]
         ]
-        return cls(inverted, sequence, exons, cds, variants)
+        return cls(inverted, sequence, exons, cds, variants, offset=offset)
 
     def get_sequence(self) -> str:
         """Return the unchanged sequence of the transcript"""
@@ -415,7 +435,7 @@ class Features:
     @classmethod
     def from_hgvs(cls, hgvs: str) -> "Features":
         """
-        Create a Transcript object from an HGVS description
+        Create a Features object from an HGVS description
 
         This is assumed to be a DNA description since the coordinates are different for RNA
         """
@@ -435,6 +455,30 @@ class Features:
 
         # Convert to Bed to intersect the exons with the CDS to get the coding
         # exons
+        exon_bed = Bed.from_blocks(chrom, exons)
+        exon_bed.name = "Exons"
+        exon_bed.strand = strand
+
+        cds_bed = Bed.from_blocks(chrom, [cds])
+        cds_bed.strand = strand
+
+        # Make a copy to intersect
+        coding_exons = exon_bed.intersect(cds_bed)
+        coding_exons.name = "Coding exons"
+
+        return cls(rna=[exon_bed], protein=[coding_exons])
+
+    @classmethod
+    def from_transcript(cls, transcript: MiniTranscript) -> Self:
+        """
+        Create a Features object from a MiniTranscript
+
+        """
+        exons = transcript.exons
+        cds = transcript.cds[0]
+        strand = "-" if transcript.inverted else "+"
+        chrom = transcript.identifier
+
         exon_bed = Bed.from_blocks(chrom, exons)
         exon_bed.name = "Exons"
         exon_bed.strand = strand
@@ -624,7 +668,7 @@ class Allele:
         # We use the DNA for the coordinates since our (protein) annotations
         # are on the genome
         if features is None:
-            features = Features.from_hgvs(dna)
+            features = Features.from_transcript(self.dna)
 
         self.features = features
 
